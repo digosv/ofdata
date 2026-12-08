@@ -1,0 +1,115 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const date = post.data.pubDate.toLocaleDateString('pt-BR', {
+  day: '2-digit',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <article class="prose">
+    <a class="back" href="/blog/">← Aulas</a>
+    <header class="post-header">
+      <h1>{post.data.title}</h1>
+      <p class="post-sub">{post.data.description}</p>
+      <div class="post-meta">
+        <time datetime={post.data.pubDate.toISOString()}>{date}</time>
+        {
+          post.data.tags.length > 0 && (
+            <span class="tags">
+              {post.data.tags.map((tag) => (
+                <span class="tag">{tag}</span>
+              ))}
+            </span>
+          )
+        }
+      </div>
+
+      <div class="study-row">
+        <button
+          type="button"
+          class="study-btn"
+          data-study-toggle
+          data-lesson-id={post.id}
+          aria-pressed="false"
+        >
+          Marcar como estudada
+        </button>
+      </div>
+    </header>
+
+    <Content />
+
+    <hr />
+    <p class="back-bottom"><a class="back" href="/blog/">← Voltar para as aulas</a></p>
+  </article>
+
+  <script>
+    import { isStudied, toggleStudied } from '../../scripts/study-store';
+
+    const button = document.querySelector<HTMLButtonElement>('[data-study-toggle]');
+    const lessonId = button?.dataset.lessonId ?? '';
+
+    function sync(): void {
+      if (!button) return;
+      const studied = isStudied(lessonId);
+      button.classList.toggle('is-studied', studied);
+      button.textContent = studied ? '✓ Aula estudada' : 'Marcar como estudada';
+      button.setAttribute('aria-pressed', String(studied));
+    }
+
+    button?.addEventListener('click', () => {
+      toggleStudied(lessonId);
+      sync();
+    });
+
+    sync();
+  </script>
+
+  <style>
+    .study-row {
+      margin-top: 1.1rem;
+    }
+
+    .study-btn {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .study-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .study-btn.is-studied {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #04201a;
+    }
+  </style>
+</BaseLayout>

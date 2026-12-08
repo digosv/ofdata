@@ -1,0 +1,222 @@
+---
+interface QuizQuestion {
+  /** O enunciado da pergunta. */
+  q: string;
+  /** As alternativas. */
+  options: string[];
+  /** Índice da alternativa correta (começa em 0). */
+  answer: number;
+  /** Explicação que aparece depois que a pessoa responde. */
+  explain?: string;
+  /** Dica opcional, escondida atrás de um botão "Ver dica". */
+  hint?: string;
+}
+
+interface Props {
+  title?: string;
+  questions: QuizQuestion[];
+}
+
+const { title = 'Teste rápido', questions } = Astro.props;
+---
+
+<section class="quiz" data-quiz>
+  <h3 class="quiz-title">{title}</h3>
+  <ol class="quiz-list">
+    {
+      questions.map((item, qi) => (
+        <li class="quiz-item" data-question>
+          <p class="quiz-q">
+            {qi + 1}. {item.q}
+          </p>
+          <div class="quiz-options">
+            {item.options.map((opt, oi) => (
+              <button
+                type="button"
+                class="quiz-option"
+                data-option
+                data-correct={oi === item.answer ? 'true' : 'false'}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+          {item.hint && (
+            <>
+              <button type="button" class="quiz-hint-btn" data-hint-toggle>
+                Ver dica
+              </button>
+              <p class="quiz-hint" data-hint hidden>
+                {item.hint}
+              </p>
+            </>
+          )}
+          {item.explain && (
+            <p class="quiz-explain" data-explain hidden>
+              {item.explain}
+            </p>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+  <p class="quiz-score" data-score hidden></p>
+</section>
+
+<script>
+  const quizzes = document.querySelectorAll<HTMLElement>('[data-quiz]');
+
+  quizzes.forEach((quiz) => {
+    const items = Array.from(quiz.querySelectorAll<HTMLElement>('[data-question]'));
+    let answered = 0;
+    let correct = 0;
+
+    quiz.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+
+      const hintBtn = target.closest<HTMLButtonElement>('[data-hint-toggle]');
+      if (hintBtn) {
+        const hintItem = hintBtn.closest<HTMLElement>('[data-question]');
+        const hint = hintItem?.querySelector<HTMLElement>('[data-hint]');
+        if (hint) {
+          hint.hidden = !hint.hidden;
+          hintBtn.textContent = hint.hidden ? 'Ver dica' : 'Ocultar dica';
+        }
+        return;
+      }
+
+      const btn = target.closest<HTMLButtonElement>('[data-option]');
+      if (!btn) return;
+
+      const item = btn.closest<HTMLElement>('[data-question]');
+      if (!item || item.dataset.done === 'true') return;
+      item.dataset.done = 'true';
+
+      answered += 1;
+      const isCorrect = btn.dataset.correct === 'true';
+      if (isCorrect) correct += 1;
+
+      btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+      item.querySelectorAll<HTMLButtonElement>('[data-option]').forEach((option) => {
+        option.disabled = true;
+        if (option.dataset.correct === 'true') option.classList.add('correct');
+      });
+
+      const explain = item.querySelector<HTMLElement>('[data-explain]');
+      if (explain) explain.hidden = false;
+
+      const score = quiz.querySelector<HTMLElement>('[data-score]');
+      if (score && answered === items.length) {
+        score.hidden = false;
+        score.textContent = `Acertou ${correct} de ${items.length} ${correct === 1 ? 'pergunta' : 'perguntas'}.`;
+      }
+    });
+  });
+</script>
+
+<style>
+  .quiz {
+    margin: 2rem 0;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .quiz-title {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+  }
+
+  .quiz-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .quiz-q {
+    font-weight: 600;
+    margin: 0 0 0.6rem;
+  }
+
+  .quiz-options {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .quiz-option {
+    text-align: left;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .quiz-option:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+
+  .quiz-option:disabled {
+    cursor: default;
+  }
+
+  .quiz-option.correct {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .quiz-option.wrong {
+    border-color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+    color: #dc2626;
+  }
+
+  .quiz-hint-btn {
+    display: inline-block;
+    margin: 0.6rem 0 0;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .quiz-hint-btn:hover {
+    color: var(--accent);
+  }
+
+  .quiz-hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .quiz-explain {
+    margin: 0.6rem 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 0.75rem;
+  }
+
+  .quiz-score {
+    margin: 1.25rem 0 0;
+    font-weight: 700;
+    color: var(--accent);
+  }
+</style>

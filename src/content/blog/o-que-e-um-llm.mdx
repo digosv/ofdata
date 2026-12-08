@@ -1,0 +1,188 @@
+---
+title: "O que é um LLM? Do treino até a alucinação"
+description: "Como uma LLM aprende com textos, prevê a próxima palavra e por que às vezes inventa respostas — com exemplos e quiz."
+pubDate: 2026-12-04
+tags: ["llm", "ia", "fundamentos"]
+draft: false
+flashcards:
+  - q: "O que significa LLM?"
+    a: "Large Language Model — um modelo grande de linguagem."
+  - q: "Qual é a tarefa central de um LLM?"
+    a: "Prever a próxima palavra (token) com base no contexto."
+  - q: "Quais são as duas etapas do treino de uma LLM?"
+    a: "Coleta de dados (textos viram tokens numéricos) e treino (a rede neural aprende a prever o próximo token)."
+  - q: "O que a LLM guarda depois do treino?"
+    a: "Padrões de como os tokens se relacionam, guardados como números (parâmetros) — não os textos originais."
+  - q: "O que são parâmetros?"
+    a: "Os números em que ficam guardados os padrões de relação entre os tokens."
+  - q: "O que é o contexto para um LLM?"
+    a: "A pergunta, o histórico da conversa e as respostas — suas e do próprio modelo. Ele tem limite e pode se perder em conversas longas."
+  - q: "O que é uma alucinação?"
+    a: "Quando o modelo responde com segurança algo que parece certo, mas não é."
+  - q: "O que são tokens?"
+    a: "Pedaços em que o texto é quebrado: palavras, pontuação ou até partes de palavras."
+  - q: "Como conseguir respostas melhores de uma LLM?"
+    a: "Dar contexto claro, ir direto ao que precisa e não misturar assuntos na mesma conversa."
+---
+
+import Quiz from "../../components/Quiz.astro";
+
+**LLM** significa, em inglês, *Large Language Model* (modelo grande de linguagem).
+
+Uma LLM é uma inteligência artificial construída para entender uma grande quantidade
+de dados e gerar textos parecidos com os de um humano. Ela recebe uma entrada e, com
+base no contexto da conversa, entrega uma saída prevendo as palavras mais prováveis.
+
+Dividi o entendimento em duas etapas.
+
+## 1. Coleta de dados
+
+1. A LLM é alimentada com textos, artigos, livros, receitas e outros conteúdos.
+2. O conteúdo é filtrado: duplicados saem e textos quebrados são eliminados.
+3. Esse texto é quebrado e transformado em **tokens**, que passam a ser representados
+   por números.
+
+## 2. Treino
+
+1. Por meio de uma rede neural, ela verifica como os tokens se relacionam para prever
+   qual é o próximo token.
+2. Quando ela erra, algoritmos calculam o tamanho do erro para ir ajustando a LLM.
+3. Ela também pode passar por avaliadores humanos, que indicam qual resposta é melhor.
+
+Pense nela como um cérebro (ela não pensa como a gente — calcula qual é a próxima
+palavra mais provável):
+
+![Diagrama comparando o treino com a receita da vovó e a resposta sobre macarrão e escondidinho](/images/aulas/llm/01-cerebro-receita.png)
+
+Com o treinamento, a LLM aprendeu como as palavras da receita da vovó se relacionam.
+No exemplo acima, quando pedi a receita de macarrão da vovó, ela conseguiu prever a
+receita com base no contexto. Já quando pedi a receita de escondidinho da tia, que
+não estava no treinamento, ela previu as respostas mais prováveis e **alucinou** — ou
+seja, respondeu com segurança algo que parece certo, mas não é.
+
+## Contexto
+
+- O contexto é a pergunta, o histórico da conversa e as respostas — tanto as suas
+  quanto as da própria LLM.
+- Ele ajuda a calcular qual será o token mais provável de ser a próxima palavra.
+- O contexto tem limite. Em conversas longas ele pode se perder; em algumas
+  ferramentas é possível compactar (fazer um resumo). Se isso não estiver disponível,
+  abrir uma nova conversa costuma dar melhores resultados.
+
+![Diagrama mostrando a pergunta entrando no contexto e gerando a próxima palavra](/images/aulas/llm/02-contexto.png)
+
+## Tokens
+
+Os tokens são os textos quebrados: palavras, pontuações ou até separações silábicas.
+No treinamento, os tokens são relacionados e esse relacionamento fica guardado em
+números chamados **parâmetros**. As LLMs não guardam a informação específica, e sim
+quais tokens costumam vir após cada token — sempre levando em conta o contexto.
+
+![Diagrama mostrando a frase quebrada em tokens](/images/aulas/llm/03-tokens-parametros.png)
+
+Nesse exemplo, com a pergunta “Me passa a receita de macarrão bolonhesa da vovó”, ela
+previu que começaria com “molho” e foi prevendo uma palavra atrás da outra:
+
+![Diagrama mostrando a previsão palavra por palavra a partir de "molho"](/images/aulas/llm/04-prevendo-proxima-palavra.png)
+
+## Como utilizar bem uma LLM
+
+- Ao solicitar algo, identifique com clareza o que você precisa.
+- Evite detalhes inúteis que fogem do objetivo.
+- Não misture assuntos diferentes na mesma conversa.
+
+Aqui vai um exemplo para ilustrar:
+
+![Comparação entre um pedido vago e um pedido específico com bom contexto](/images/aulas/llm/05-prompt-bom-ruim.png)
+
+Ao especificar suas necessidades, ela traz respostas mais condizentes com as suas
+expectativas.
+
+## Para explorar
+
+Um site interessante para entender como a LLM prevê a próxima palavra com
+probabilidades: [Transformer Explainer](https://poloclub.github.io/transformer-explainer/).
+Esse site roda um modelo fraco, então tente uma frase como: *“The best way to cook
+rice is to”* (“O melhor jeito de fazer arroz é”). Ele deve retornar algo como
+*“boil”* (“ferver”), que seria a resposta mais provável. Brinque com sua imaginação.
+
+## Resumo
+
+A LLM não guarda informações dentro dela. Ela aprende como os textos se relacionam e
+prevê qual será a próxima palavra. Quanto melhor o contexto, melhor o resultado. E
+quando ela não viu algo no treino, ela pode alucinar.
+
+Agora vamos ver se ficou claro?
+
+## Quiz para testar seus conhecimentos
+
+<Quiz
+  title="Teste rápido: o que é um LLM?"
+  questions={[
+    {
+      q: "Qual é a tarefa central de um LLM?",
+      options: [
+        "Buscar a resposta pronta em um banco de dados de textos",
+        "Prever a próxima palavra com base no que já foi escrito",
+        "Pensar e lembrar como uma pessoa",
+        "Traduzir qualquer pergunta em uma regra fixa",
+      ],
+      answer: 1,
+      explain:
+        "A LLM foi treinada para prever qual token vem a seguir. Ela monta a resposta escolhendo uma palavra de cada vez, sempre a mais provável dado o contexto.",
+      hint: "A aula resume: ela prevê qual será a próxima palavra.",
+    },
+    {
+      q: "Depois do treino, o que a LLM guarda?",
+      options: [
+        "Uma cópia de cada texto que leu, separada por fonte",
+        "Uma lista de receitas e documentos para consultar",
+        "Padrões de como os tokens se relacionam, guardados como números (parâmetros)",
+        "Apenas um dicionário de palavras soltas",
+      ],
+      answer: 2,
+      explain:
+        "Os textos originais não ficam guardados. O que fica são os padrões de relação entre os tokens, representados por números — os parâmetros.",
+      hint: "A aula diz que ela não guarda a informação específica, e sim como os tokens se relacionam.",
+    },
+    {
+      q: 'No exemplo da aula, por que a LLM começou a receita de macarrão bolonhesa com "molho"?',
+      options: [
+        "Porque ela sorteia a primeira palavra ao acaso",
+        'Porque o contexto (a pergunta e o que já foi escrito) torna "molho" o token mais provável',
+        "Porque ela guarda a receita inteira pronta desde o treino",
+        "Porque ela pergunta ao usuário com qual palavra prefere começar",
+      ],
+      answer: 1,
+      explain:
+        'A pergunta "Me passa a receita de macarrão bolonhesa da vovó" entra no contexto. Com base nele, "molho" foi o próximo token mais provável — e cada palavra já escrita ajuda a prever a seguinte.',
+      hint: "Contexto = pergunta + histórico + o que já foi escrito.",
+    },
+    {
+      q: "Você pergunta o passo a passo do escondidinho da sua tia, que não estava no treino. O que tende a acontecer?",
+      options: [
+        "Ele responde com uma receita plausível, no mesmo tom de segurança, mesmo sem ter a informação",
+        "Ele sempre avisa que não tem essa informação",
+        "Ele trava e não responde",
+        "Ele busca a receita real da tia na internet",
+      ],
+      answer: 0,
+      explain:
+        "O modelo não checa se sabe algo: ele continua o texto com o que parece mais provável. Quando não viu aquilo no treino, pode inventar com segurança — é a alucinação.",
+      hint: "É o exemplo do escondidinho da tia: resposta convincente, mas inventada.",
+    },
+    {
+      q: "O que costuma acontecer em conversas muito longas com uma LLM?",
+      options: [
+        "O contexto tem limite e pode se perder no meio da conversa",
+        "A LLM apaga o modelo e precisa ser treinada de novo",
+        "A LLM passa a guardar os textos originais do treino",
+        "Nada muda, o contexto é infinito",
+      ],
+      answer: 0,
+      explain:
+        "O contexto tem limite. Em conversas longas ele pode se perder; algumas ferramentas permitem compactar (fazer um resumo). Se isso não estiver disponível, abrir uma conversa nova costuma dar melhores resultados.",
+      hint: "A aula fala em compactar o contexto ou abrir uma nova conversa.",
+    },
+  ]}
+/>

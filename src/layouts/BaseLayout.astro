@@ -1,0 +1,79 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Dados explicados sem enrolação: SQL, Python e visualização passo a passo.',
+} = Astro.props;
+
+const siteName = 'ofdata';
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · {siteName}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">{siteName}<span class="dot">.</span></a>
+      <nav>
+        <a href="/blog/">Aulas</a>
+        <a href="/flashcards/">Flashcards</a>
+        <a href="/sobre/">Sobre</a>
+      </nav>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <p>© {year} {siteName} — feito com Astro. Aulas autorais, sem enrolação.</p>
+    </footer>
+
+    <script>
+      // Lightbox: clicar numa imagem do artigo abre em tela cheia.
+      const overlay = document.createElement('div');
+      overlay.className = 'lightbox';
+      overlay.hidden = true;
+      const overlayImg = document.createElement('img');
+      overlayImg.alt = '';
+      overlay.appendChild(overlayImg);
+      document.body.appendChild(overlay);
+
+      const close = () => {
+        overlay.hidden = true;
+        document.body.style.overflow = '';
+      };
+
+      document.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement;
+        const img = target.closest('.prose img') as HTMLImageElement | null;
+        if (!img) return;
+        overlayImg.src = img.currentSrc || img.src;
+        overlayImg.alt = img.alt;
+        overlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+      });
+
+      overlay.addEventListener('click', close);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+      });
+    </script>
+  </body>
+</html>

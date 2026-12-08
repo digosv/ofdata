@@ -1,0 +1,386 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const posts = (
+  await getCollection('blog', ({ data }) => !data.draft && data.flashcards.length > 0)
+).sort((a, b) => a.data.pubDate.valueOf() - b.data.pubDate.valueOf());
+
+const lessons = posts.map((p) => ({
+  id: p.id,
+  title: p.data.title,
+  cards: p.data.flashcards.map((c) => ({ q: c.q, a: c.a })),
+}));
+---
+
+<BaseLayout
+  title="Flashcards"
+  description="Treine com flashcards das aulas que você já estudou."
+>
+  <section class="page-head">
+    <h1>Flashcards</h1>
+    <p class="lede">
+      Marque as aulas que você já estudou — aqui ou no botão "Já estudei esta aula"
+      dentro de cada aula. Só as perguntas delas entram no treino.
+    </p>
+  </section>
+
+  {
+    lessons.length === 0 ? (
+      <p class="empty">
+        Ainda não há aulas com flashcards. Adicione um bloco <code>flashcards</code> no
+        frontmatter de uma aula.
+      </p>
+    ) : (
+      <section class="flash-ui">
+        <div class="lesson-filter">
+          <div class="filter-head">
+            <p class="filter-title">Aulas estudadas</p>
+            <button type="button" id="toggle-all" class="ghost-btn">
+              Marcar todas
+            </button>
+          </div>
+          <div class="lesson-checks">
+            {lessons.map((lesson) => (
+              <label class="lesson-check">
+                <input type="checkbox" data-lesson value={lesson.id} />
+                <span>
+                  {lesson.title}
+                  <em>
+                    {lesson.cards.length} card{lesson.cards.length === 1 ? '' : 's'}
+                  </em>
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div class="deck">
+          <p class="deck-empty" id="deck-empty" hidden>
+            Nenhuma aula marcada como estudada ainda. Marque uma aula ao lado — ou use o
+            botão "Já estudei esta aula" dentro de cada aula.
+          </p>
+
+          <div class="card" id="card" hidden>
+            <div class="card-inner">
+              <div class="face front">
+                <span class="face-label">Pergunta</span>
+                <p class="card-text" id="card-front"></p>
+              </div>
+              <div class="face back">
+                <span class="face-label">Resposta</span>
+                <p class="card-text" id="card-back"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="deck-controls" id="deck-controls" hidden>
+            <button type="button" id="prev" class="ghost-btn">← Anterior</button>
+            <button type="button" id="flip" class="primary-btn">Virar</button>
+            <button type="button" id="next" class="ghost-btn">Próximo →</button>
+          </div>
+
+          <div class="deck-meta" id="deck-meta" hidden>
+            <span id="counter"></span>
+            <button type="button" id="shuffle" class="ghost-btn">Embaralhar</button>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <div id="flashcard-data" data-json={JSON.stringify(lessons)} hidden></div>
+
+  <script>
+    import { getStudied, setStudied } from '../scripts/study-store';
+
+    const dataEl = document.getElementById('flashcard-data');
+    const lessons = dataEl?.dataset.json ? JSON.parse(dataEl.dataset.json) : [];
+
+    const checks = Array.from(
+      document.querySelectorAll<HTMLInputElement>('[data-lesson]')
+    );
+    const card = document.getElementById('card');
+    const frontEl = document.getElementById('card-front');
+    const backEl = document.getElementById('card-back');
+    const emptyEl = document.getElementById('deck-empty');
+    const controls = document.getElementById('deck-controls');
+    const meta = document.getElementById('deck-meta');
+    const counter = document.getElementById('counter');
+    const toggleAll = document.getElementById('toggle-all');
+
+    let deck = [];
+    let index = 0;
+
+    function setFlipped(value: boolean) {
+      card?.classList.toggle('is-flipped', value);
+    }
+
+    function render() {
+      if (!card || !frontEl || !backEl || !emptyEl || !controls || !meta || !counter)
+        return;
+
+      const isEmpty = deck.length === 0;
+      emptyEl.hidden = !isEmpty;
+      card.hidden = isEmpty;
+      controls.hidden = isEmpty;
+      meta.hidden = isEmpty;
+
+      if (isEmpty) return;
+
+      const entry = deck[index];
+      frontEl.textContent = entry.q;
+      backEl.textContent = entry.a;
+      counter.textContent = `${index + 1} / ${deck.length} · ${entry.lessonTitle}`;
+      setFlipped(false);
+    }
+
+    function buildDeck() {
+      const ids = new Set(checks.filter((c) => c.checked).map((c) => c.value));
+      deck = lessons
+        .filter((lesson) => ids.has(lesson.id))
+        .flatMap((lesson) =>
+          lesson.cards.map((c: { q: string; a: string }) => ({
+            ...c,
+            lessonTitle: lesson.title,
+          }))
+        );
+      index = 0;
+      render();
+    }
+
+    function step(delta: number) {
+      if (deck.length === 0) return;
+      index = (index + delta + deck.length) % deck.length;
+      render();
+    }
+
+    function shuffle() {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      index = 0;
+      render();
+    }
+
+    // Mesma fonte do botão "Já estudei esta aula" dentro das aulas.
+    const studied = new Set(getStudied() ?? []);
+    checks.forEach((c) => (c.checked = studied.has(c.value)));
+    if (toggleAll) {
+      toggleAll.textContent = checks.every((c) => c.checked)
+        ? 'Desmarcar todas'
+        : 'Marcar todas';
+    }
+
+    function syncStudied() {
+      setStudied(checks.filter((c) => c.checked).map((c) => c.value));
+    }
+
+    checks.forEach((c) =>
+      c.addEventListener('change', () => {
+        syncStudied();
+        buildDeck();
+      })
+    );
+
+    toggleAll?.addEventListener('click', () => {
+      const allChecked = checks.every((c) => c.checked);
+      checks.forEach((c) => (c.checked = !allChecked));
+      toggleAll.textContent = allChecked ? 'Marcar todas' : 'Desmarcar todas';
+      syncStudied();
+      buildDeck();
+    });
+
+    document.getElementById('flip')?.addEventListener('click', () => {
+      if (card) setFlipped(!card.classList.contains('is-flipped'));
+    });
+    document.getElementById('prev')?.addEventListener('click', () => step(-1));
+    document.getElementById('next')?.addEventListener('click', () => step(1));
+    document.getElementById('shuffle')?.addEventListener('click', shuffle);
+    card?.addEventListener('click', () => {
+      if (card) setFlipped(!card.classList.contains('is-flipped'));
+    });
+
+    buildDeck();
+  </script>
+
+  <style>
+    .flash-ui {
+      display: grid;
+      gap: 2rem;
+      grid-template-columns: 300px 1fr;
+      align-items: start;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 780px) {
+      .flash-ui {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .lesson-filter {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.2rem;
+    }
+
+    .filter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .filter-title {
+      margin: 0;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .lesson-checks {
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .lesson-check {
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-start;
+      font-size: 0.92rem;
+      cursor: pointer;
+      line-height: 1.35;
+    }
+
+    .lesson-check input {
+      margin-top: 0.2rem;
+      width: 1rem;
+      height: 1rem;
+      flex: none;
+      accent-color: var(--accent);
+    }
+
+    .lesson-check em {
+      display: block;
+      font-style: normal;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .deck {
+      min-height: 380px;
+    }
+
+    .card {
+      perspective: 1200px;
+      height: clamp(280px, 42vh, 380px);
+      cursor: pointer;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card.is-flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 1.75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow-y: auto;
+    }
+
+    .face.back {
+      transform: rotateY(180deg);
+      background: var(--accent-soft);
+    }
+
+    .face-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .card-text {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+    }
+
+    .deck-controls {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 1.25rem;
+    }
+
+    .deck-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .ghost-btn,
+    .primary-btn {
+      font: inherit;
+      font-size: 0.88rem;
+      border-radius: 999px;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .ghost-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #04201a;
+      font-weight: 700;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .deck-empty {
+      padding: 2rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</BaseLayout>
