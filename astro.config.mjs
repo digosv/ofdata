@@ -4,6 +4,6 @@ import mdx from '@astrojs/mdx';
 
 // Troque pelo domínio real quando publicar.
 export default defineConfig({
-  site: 'https://ofdata.example.com',
+  site: 'https://ofdata.vercel.app',
   integrations: [mdx()],
 });

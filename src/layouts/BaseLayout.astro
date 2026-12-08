@@ -2,7 +2,7 @@
 import '../styles/global.css';
 
 interface Props {
-  title: string;
+  title?: string;
   description?: string;
 }
 
@@ -12,6 +12,7 @@ const {
 } = Astro.props;
 
 const siteName = 'ofdata';
+const pageTitle = title ? `${title} · ${siteName}` : siteName;
 const year = new Date().getFullYear();
 ---
 
@@ -20,21 +21,44 @@ const year = new Date().getFullYear();
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} · {siteName}</title>
+    <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <meta property="og:title" content={title} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title ?? siteName} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      // Aplica o tema salvo antes da primeira pintura (evita flash).
+      (function () {
+        try {
+          var t = localStorage.getItem('ofdata:theme');
+          if (t === 'light' || t === 'dark') {
+            document.documentElement.setAttribute('data-theme', t);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <header class="site-header">
       <a class="brand" href="/">{siteName}<span class="dot">.</span></a>
-      <nav>
-        <a href="/blog/">Aulas</a>
-        <a href="/flashcards/">Flashcards</a>
-        <a href="/sobre/">Sobre</a>
-      </nav>
+      <div class="header-actions">
+        <nav>
+          <a href="/blog/">Aulas</a>
+          <a href="/flashcards/">Flashcards</a>
+          <a href="/sobre/">Sobre</a>
+        </nav>
+        <button
+          id="theme-toggle"
+          class="theme-toggle"
+          type="button"
+          aria-label="Tema: automático. Clique para alterar."
+          title="Tema: automático"
+        >
+          <span class="theme-toggle-icon" aria-hidden="true">◐</span>
+        </button>
+      </div>
     </header>
 
     <main>
@@ -46,6 +70,44 @@ const year = new Date().getFullYear();
     </footer>
 
     <script>
+      // Tema: Auto → Claro → Escuro, salvo no navegador.
+      const THEME_KEY = 'ofdata:theme';
+      const themeButton = document.getElementById('theme-toggle');
+      const themeIcon = themeButton?.querySelector<HTMLElement>('.theme-toggle-icon');
+      const themes = ['auto', 'light', 'dark'] as const;
+      type Theme = (typeof themes)[number];
+      const themeInfo: Record<Theme, { icon: string; label: string }> = {
+        auto: { icon: '◐', label: 'automático' },
+        light: { icon: '☀', label: 'claro' },
+        dark: { icon: '☾', label: 'escuro' },
+      };
+
+      const storedTheme = (): Theme => {
+        const stored = localStorage.getItem(THEME_KEY);
+        return stored === 'light' || stored === 'dark' ? stored : 'auto';
+      };
+
+      const applyTheme = (theme: Theme) => {
+        if (theme === 'auto') {
+          document.documentElement.removeAttribute('data-theme');
+          localStorage.removeItem(THEME_KEY);
+        } else {
+          document.documentElement.setAttribute('data-theme', theme);
+          localStorage.setItem(THEME_KEY, theme);
+        }
+        if (themeIcon) themeIcon.textContent = themeInfo[theme].icon;
+        const label = `Tema: ${themeInfo[theme].label}`;
+        themeButton?.setAttribute('aria-label', `${label}. Clique para alterar.`);
+        themeButton?.setAttribute('title', label);
+      };
+
+      themeButton?.addEventListener('click', () => {
+        const index = themes.indexOf(storedTheme());
+        applyTheme(themes[(index + 1) % themes.length] ?? 'auto');
+      });
+
+      applyTheme(storedTheme());
+
       // Lightbox: clicar numa imagem do artigo abre em tela cheia.
       const overlay = document.createElement('div');
       overlay.className = 'lightbox';
