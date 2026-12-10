@@ -15,3 +15,6 @@ Thumbs.db
 
 # logs
 npm-debug.log*
+
+# nota local do agente (não versionar)
+AGENTS.md
